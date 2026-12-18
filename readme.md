@@ -40,7 +40,7 @@ See the [QMK Docs](https://docs.qmk.fm/#/newbs_testing_debugging?id=debugging) f
 ### System Requirements
 
 * macOS 12 (Monterey) or higher
-* 
+  
 ### Dependencies
 
 When using the QMK Toolbox on Windows, it will prompt at first run to install the necessary drivers.
