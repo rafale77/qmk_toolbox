@@ -1,6 +1,6 @@
 # QMK Toolbox
 
-This is a collection of flashing tools packaged into one app. It supports auto-detection and auto-flashing of firmware to keyboards. It is my own fork targeted at MacOS only which I created because the official 0.5.0 released on Dec 17th 2026 grew from a 3MB app to 67MB due to a cross-platform commonality strategy which leads to carrying a lot of unused statically linked libraries.
+This is a collection of flashing tools packaged into one app. It supports auto-detection and auto-flashing of firmware to keyboards. It is my own fork targeted at MacOS only which I created because the official 0.5.0 released on Dec 17th 2026 grew from a 3MB app to 67MB due to a cross-platform commonality strategy which leads to carrying a lot of unused statically linked libraries. My updated version compiles to 3.9MB without any reduction in functionality yet includes a few improvements: Bug fixes from updated AVRdude from 7.3 to 8.3 and new firmware download capability for bootloaders which support it.
 
 ## Flashing
 
