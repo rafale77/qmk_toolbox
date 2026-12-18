@@ -12,7 +12,10 @@ class AtmelDFUDevice: BootloaderDevice {
         }
         eepromFlashable = true
         resettable = true
+        readable = true
     }
+
+    override var firmwareExtension: String { "hex" }
 
     override func flash(_ mcu: String, file: String) {
         runProcess("dfu-programmer", args: [mcu, "erase", "--force"])
@@ -32,5 +35,24 @@ class AtmelDFUDevice: BootloaderDevice {
 
     override func reset(_ mcu: String) {
         runProcess("dfu-programmer", args: [mcu, "reset"])
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // dfu-programmer dumps Intel hex to stdout; capture it and save it
+        // to a file. Only non-blank pages are dumped, so the result stays
+        // compact and can be re-flashed with the Flash button.
+        guard !mcu.isEmpty else {
+            print(message: "Please select a microcontroller", type: .error)
+            return
+        }
+
+        guard let data = runProcessCaptureOutput("dfu-programmer", args: [mcu, "read"]) else { return }
+
+        do {
+            try data.write(to: URL(fileURLWithPath: file))
+            print(message: "Firmware saved to \(file)", type: .commandOutput)
+        } catch let error {
+            print(message: "Could not save file: \(error.localizedDescription)", type: .error)
+        }
     }
 }

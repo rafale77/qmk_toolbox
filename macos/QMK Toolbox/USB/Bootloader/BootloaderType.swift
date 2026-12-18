@@ -12,6 +12,7 @@ enum BootloaderType {
     case kiibohdDfu
     case lufaHid
     case lufaMs
+    case picotool
     case qmkDfu
     case qmkHid
     case stm32Dfu

@@ -6,6 +6,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
     @IBOutlet var mcuBox: MicrocontrollerSelector!
     @IBOutlet var logTextView: LogTextView!
     @IBOutlet var clearMenuItem: NSMenuItem!
+    @IBOutlet var openButton: NSButton!
 
     @objc dynamic var windowState = WindowState.shared
 
@@ -14,6 +15,11 @@ class MainViewController: NSViewController, USBListenerDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         loadRecentDocuments()
+
+        openButton.attributedTitle = NSAttributedString(string: "Open", attributes: [
+            .foregroundColor: NSColor(named: "ThemeAccent") ?? NSColor.systemBlue,
+            .font: openButton.font ?? NSFont.systemFont(ofSize: 12)
+        ])
 
         logTextView.menu?.addItem(NSMenuItem.separator())
         logTextView.menu?.addItem(clearMenuItem)
@@ -126,7 +132,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
             return
         }
 
-        guard mcuBox.indexOfSelectedItem > 0 else {
+        guard mcuBox.indexOfSelectedItem >= 0 else {
             logTextView.logError("Please select a microcontroller")
             return
         }
@@ -151,7 +157,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
     }
 
     func resetAll() {
-        guard mcuBox.indexOfSelectedItem > 0 else {
+        guard mcuBox.indexOfSelectedItem >= 0 else {
             logTextView.logError("Please select a microcontroller")
             return
         }
@@ -174,7 +180,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
     }
 
     func clearEEPROMAll() {
-        guard mcuBox.indexOfSelectedItem > 0 else {
+        guard mcuBox.indexOfSelectedItem >= 0 else {
              logTextView.logError("Please select a microcontroller")
              return
          }
@@ -201,7 +207,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
     }
 
     func setHandednessAll(left: Bool) {
-        guard mcuBox.indexOfSelectedItem > 0 else {
+        guard mcuBox.indexOfSelectedItem >= 0 else {
             logTextView.logError("Please select a microcontroller")
             return
         }
@@ -221,6 +227,54 @@ class MainViewController: NSViewController, USBListenerDelegate {
         }
 
         logTextView.logBootloader("EEPROM write complete")
+
+        if !windowState.autoFlashEnabled {
+            enableUI()
+        }
+    }
+
+    func readFirmwareAll() {
+        let readers = findBootloaders().filter { $0.readable }
+
+        guard !readers.isEmpty else {
+            logTextView.logError("No device supporting firmware read is connected")
+            return
+        }
+
+        guard let window = self.view.window else { return }
+
+        let savePanel = NSSavePanel()
+        savePanel.canCreateDirectories = true
+        savePanel.message = "Select where to save the firmware read from the device"
+        savePanel.nameFieldStringValue = "firmware.\(readers.first!.firmwareExtension)"
+
+        savePanel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = savePanel.url else { return }
+            self.readFirmware(readers, to: url)
+        }
+    }
+
+    func readFirmware(_ readers: [BootloaderDevice], to url: URL) {
+        // The MCU selection is only needed by some bootloaders (e.g. Atmel
+        // DFU); the rest read firmware by USB VID:PID alone.
+        let mcu = mcuBox.indexOfSelectedItem >= 0 ? mcuBox.keyForSelectedItem() : ""
+
+        if !windowState.autoFlashEnabled {
+            disableUI()
+        }
+
+        logTextView.logBootloader("Attempting to read firmware, please don't remove device")
+
+        let directory = url.deletingLastPathComponent().path
+        let base = url.deletingPathExtension().lastPathComponent
+
+        for b in readers {
+            // With several devices connected, keep each dump in its own file.
+            let fileName = readers.count > 1 ? "\(base)-\(b.name).\(b.firmwareExtension)" : "\(base).\(b.firmwareExtension)"
+            b.readFirmware(mcu, to: (directory as NSString).appendingPathComponent(fileName))
+        }
+
+        logTextView.logBootloader("Firmware read complete")
 
         if !windowState.autoFlashEnabled {
             enableUI()
@@ -247,6 +301,11 @@ class MainViewController: NSViewController, USBListenerDelegate {
         setHandednessAll(left: sender.tag == 0)
     }
 
+    @IBAction
+    func readButtonClick(_ sender: Any) {
+        readFirmwareAll()
+    }
+
     func findBootloaders() -> [BootloaderDevice] {
         usbListener.devices.filter { d in
             d is BootloaderDevice
@@ -258,12 +317,14 @@ class MainViewController: NSViewController, USBListenerDelegate {
         windowState.canFlash = bootloaders.count > 0
         windowState.canReset = bootloaders.contains { $0.resettable }
         windowState.canClearEEPROM = bootloaders.contains { $0.eepromFlashable }
+        windowState.canRead = bootloaders.contains { $0.readable }
     }
 
     func disableUI() {
         windowState.canFlash = false
         windowState.canReset = false
         windowState.canClearEEPROM = false
+        windowState.canRead = false
     }
 
     @IBAction
@@ -276,7 +337,8 @@ class MainViewController: NSViewController, USBListenerDelegate {
         openPanel.message = "Select firmware to load"
         openPanel.allowedContentTypes = [
             UTType(filenameExtension: "bin")!,
-            UTType(filenameExtension: "hex")!
+            UTType(filenameExtension: "hex")!,
+            UTType(filenameExtension: "uf2")!
         ]
         openPanel.beginSheetModal(for: window) { response in
             guard response == .OK, let file = openPanel.url else { return }
@@ -303,7 +365,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
 
     func setFilePath(_ path: URL) {
         let url = path.scheme == "qmk" ? unwrapQmkUrl(path) : path
-        guard ["hex", "bin"].contains(url.pathExtension.lowercased()) else { return }
+        guard ["hex", "bin", "uf2"].contains(url.pathExtension.lowercased()) else { return }
 
         if path.scheme == "qmk" {
             downloadFile(url)

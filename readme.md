@@ -23,6 +23,7 @@ QMK Toolbox supports the following bootloaders:
  - LUFA/QMK HID via [hid_bootloader_cli](https://github.com/abcminiuser/lufa)
  - WB32 DFU (WB32) via [wb32-dfu-updater_cli](https://github.com/WestberryTech/wb32-dfu-updater)
  - LUFA Mass Storage
+ - RP2040/RP2350 (Raspberry Pi Pico) via [picotool](https://github.com/raspberrypi/picotool)
 
 And the following ISP flashers:
 
@@ -60,10 +61,72 @@ If you run into any issues with "Device not found" when flashing, then you may n
 The [current version](https://github.com/qmk/qmk_toolbox/releases) of QMK Toolbox is **0.3.4**.
 
 * **Windows:** [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/qmk_toolbox.exe), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/qmk_toolbox_install.exe)
-* **macOS**: [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.app.zip), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.pkg)
+* **macOS (Apple Silicon)**: [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.app.zip), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.pkg)
+* **macOS (Intel)**: [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.x64.app.zip), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.x64.pkg)
 
 For Homebrew users, it is also available as a Cask:
 
 ```sh
 brew install qmk-toolbox
 ```
+
+## Building (Apple Silicon)
+
+The macOS app is built with Xcode:
+
+```sh
+xcodebuild -project "macos/QMK Toolbox.xcodeproj" -target "QMK Toolbox" -configuration Release build
+```
+
+The flash tools bundled under `macos/QMK Toolbox/Resources` were x86_64-only,
+so flashing needed Rosetta on Apple Silicon. `scripts/build-flashutils-arm64.sh`
+rebuilds them natively:
+
+```sh
+brew install cmake autoconf automake libtool pkgconf bison
+scripts/build-flashutils-arm64.sh   # build, stage into Resources, ad-hoc sign
+```
+
+It builds avrdude 7.3, dfu-programmer 1.1.0, dfu-util 0.11, bootloadHID,
+wb32-dfu-updater_cli and picotool 2.3.1 as arm64 binaries, dynamically linked
+against bundled arm64 dylibs (libusb-1.0, libusb-0.1, libftdi1, libhidapi)
+that the Xcode project embeds into `Contents/Frameworks`. mdloader,
+teensy_loader_cli and hid_bootloader_cli have no external dependencies, so
+they are taken from the official [qmk_flashutils](https://github.com/qmk/qmk_flashutils)
+macosARM64 release. The x86_64 originals are backed up under
+`~/Projects/flashutils-arm64-build/backup-x86_64` before being replaced.
+
+## Building (Intel x64)
+
+The x86_64 build mirrors the Apple Silicon one. `scripts/build-flashutils-x86_64.sh`
+rebuilds the same flash tools as x86_64 binaries and stages them into
+`macos/QMK Toolbox/Resources-x86_64`:
+
+```sh
+brew install cmake autoconf automake libtool pkgconf bison
+scripts/build-flashutils-x86_64.sh   # build, stage into Resources-x86_64, ad-hoc sign
+```
+
+It cross-compiles on an Apple Silicon host (the autotools configure scripts
+execute their test binaries through Rosetta 2). mdloader is taken from the
+official qmk_flashutils macosX64 release; everything else is built from the
+same pinned sources as the arm64 script.
+
+Then build the app for x86_64:
+
+```sh
+scripts/build-macos-app.sh --arch x86_64
+```
+
+The Xcode project's CopyFiles / Embed Libraries phases read the toolset from
+`Resources/`, so the script first copies `Resources-x86_64/*` over the arm64
+tools there and builds with `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO`. To switch the
+working tree back to the arm64 toolset afterwards:
+
+```sh
+git checkout -- "macos/QMK Toolbox/Resources"
+```
+
+CI mirrors this end to end: `build_macos_x64` / `sign_macos_x64` build, sign,
+notarize and publish `QMK.Toolbox.x64.app.zip` and `QMK.Toolbox.x64.pkg`
+alongside the arm64 artifacts.

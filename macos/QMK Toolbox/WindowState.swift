@@ -7,6 +7,7 @@ class WindowState: NSObject {
     @objc dynamic var canFlash: Bool = false
     @objc dynamic var canClearEEPROM: Bool = false
     @objc dynamic var canReset: Bool = false
+    @objc dynamic var canRead: Bool = false
 
     @objc dynamic var autoFlashEnabled: Bool = false {
         didSet {

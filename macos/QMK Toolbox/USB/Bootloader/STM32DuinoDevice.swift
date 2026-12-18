@@ -5,6 +5,7 @@ class STM32DuinoDevice: BootloaderDevice {
         super.init(usbDevice: usbDevice)
         name = "STM32Duino"
         type = .stm32duino
+        readable = true
     }
 
     override func flash(_ mcu: String, file: String) {
@@ -14,5 +15,10 @@ class STM32DuinoDevice: BootloaderDevice {
         }
 
         runProcess("dfu-util", args: ["-a", "2", "-d", "1EAF:0003", "-R", "-D", file])
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // Same invocation as flash, reading flash back instead of writing.
+        runProcess("dfu-util", args: ["-a", "2", "-d", "1EAF:0003", "-R", "-U", file])
     }
 }

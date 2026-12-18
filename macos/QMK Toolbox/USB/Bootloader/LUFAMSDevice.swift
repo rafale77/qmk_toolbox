@@ -8,6 +8,7 @@ class LUFAMSDevice: BootloaderDevice {
         super.init(usbDevice: usbDevice)
         name = "LUFA MS"
         type = .lufaMs
+        readable = true
         while mountPoint == nil {
             mountPoint = findMountPoint()
         }
@@ -36,6 +37,27 @@ class LUFAMSDevice: BootloaderDevice {
             try fileManager.copyItem(atPath: file, toPath: destFile)
 
             print(message: "Done, please eject drive now.", type: .command)
+        } catch let error {
+            print(message: "IO Error: \(error.localizedDescription)", type: .error)
+        }
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // The volume is a flash-backed file interface: FLASH.BIN on it is
+        // the firmware that was last written through this bootloader.
+        let sourceFile = "\(mountPoint!)/FLASH.BIN"
+
+        guard FileManager.default.fileExists(atPath: sourceFile) else {
+            print(message: "No firmware file (FLASH.BIN) found on the device volume", type: .error)
+            return
+        }
+
+        do {
+            if FileManager.default.fileExists(atPath: file) {
+                try FileManager.default.removeItem(atPath: file)
+            }
+            try FileManager.default.copyItem(atPath: sourceFile, toPath: file)
+            print(message: "Firmware saved to \(file)", type: .commandOutput)
         } catch let error {
             print(message: "IO Error: \(error.localizedDescription)", type: .error)
         }

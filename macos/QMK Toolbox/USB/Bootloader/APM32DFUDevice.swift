@@ -6,6 +6,7 @@ class APM32DFUDevice: BootloaderDevice {
         name = "APM32 DFU"
         type = .apm32Dfu
         resettable = true
+        readable = true
     }
 
     override func flash(_ mcu: String, file: String) {
@@ -19,5 +20,10 @@ class APM32DFUDevice: BootloaderDevice {
 
     override func reset(_ mcu: String) {
         runProcess("dfu-util", args: ["-a", "0", "-d", "314B:0106", "-s", "0x08000000:leave"])
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // Same invocation as flash, reading flash back instead of writing.
+        runProcess("dfu-util", args: ["-a", "0", "-d", "314B:0106", "-s", "0x08000000:leave", "-U", file])
     }
 }

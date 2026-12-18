@@ -358,22 +358,29 @@
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </comboBoxCell>
                                         </comboBox>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="mA0-MC-001">
+                                            <rect key="frame" x="649" y="30" width="96" height="14"/>
+                                            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" title="MCU (AVR Only)" id="mA1-MC-001">
+                                                <font key="font" metaFont="smallSystem"/>
+                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
                                     </subviews>
                                     <constraints>
-                                        <constraint firstItem="epq-WH-s3H" firstAttribute="top" secondItem="3rh-67-RqM" secondAttribute="top" constant="8" id="07h-Se-aOO"/>
-                                        <constraint firstAttribute="bottom" secondItem="RyP-fO-7kx" secondAttribute="bottom" constant="8" id="5Pp-l0-UFX"/>
-                                        <constraint firstAttribute="bottom" secondItem="epq-WH-s3H" secondAttribute="bottom" constant="8" id="Aj5-V0-aob"/>
+                                        <constraint firstItem="RyP-fO-7kx" firstAttribute="centerY" secondItem="3rh-67-RqM" secondAttribute="centerY" id="mA5-MC-001"/>
+                                        <constraint firstItem="epq-WH-s3H" firstAttribute="centerY" secondItem="RyP-fO-7kx" secondAttribute="centerY" id="mA6-MC-001"/>
                                         <constraint firstItem="0Ph-Pe-wCm" firstAttribute="leading" secondItem="epq-WH-s3H" secondAttribute="trailing" constant="8" symbolic="YES" id="Dd2-b5-r6c"/>
-                                        <constraint firstItem="0Ph-Pe-wCm" firstAttribute="top" secondItem="3rh-67-RqM" secondAttribute="top" constant="8" id="M8s-ra-1As"/>
                                         <constraint firstAttribute="trailing" secondItem="0Ph-Pe-wCm" secondAttribute="trailing" constant="8" id="UTA-Nb-65n"/>
                                         <constraint firstItem="epq-WH-s3H" firstAttribute="leading" secondItem="RyP-fO-7kx" secondAttribute="trailing" constant="8" symbolic="YES" id="Xar-vH-F2c"/>
                                         <constraint firstItem="RyP-fO-7kx" firstAttribute="leading" secondItem="3rh-67-RqM" secondAttribute="leading" constant="8" id="bvh-6N-mtw"/>
                                         <constraint firstAttribute="bottom" secondItem="0Ph-Pe-wCm" secondAttribute="bottom" constant="8" id="i8h-Ou-c1S"/>
-                                        <constraint firstItem="RyP-fO-7kx" firstAttribute="top" secondItem="3rh-67-RqM" secondAttribute="top" constant="8" id="xdX-Sm-v1d"/>
+                                        <constraint firstItem="mA0-MC-001" firstAttribute="centerX" secondItem="0Ph-Pe-wCm" secondAttribute="centerX" id="mA3-MC-001"/>
+                                        <constraint firstItem="0Ph-Pe-wCm" firstAttribute="top" secondItem="mA0-MC-001" secondAttribute="bottom" constant="4" id="mA2-MC-001"/>
                                     </constraints>
                                 </view>
                                 <constraints>
-                                    <constraint firstAttribute="height" constant="50" id="6HM-AL-d7J"/>
+                                    <constraint firstAttribute="height" constant="66" id="6HM-AL-d7J"/>
                                 </constraints>
                             </box>
                             <button translatesAutoresizingMaskIntoConstraints="NO" id="dYD-XE-EjC">
@@ -417,6 +424,17 @@
                                 <connections>
                                     <action selector="resetButtonClick:" target="9uD-mB-xHs" id="4nq-RH-m0J"/>
                                     <binding destination="bU7-R8-ocO" name="enabled" keyPath="windowState.canReset" id="Sig-47-2R8"/>
+                                </connections>
+                            </button>
+                            <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="RdF-bt-001">
+                                <rect key="frame" x="10" y="545" width="72" height="32"/>
+                                <buttonCell key="cell" type="push" title="Backup" bezelStyle="rounded" alignment="center" enabled="NO" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="RdF-cl-001">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="label" size="12"/>
+                                </buttonCell>
+                                <connections>
+                                    <action selector="readButtonClick:" target="9uD-mB-xHs" id="RdF-ac-001"/>
+                                    <binding destination="bU7-R8-ocO" name="enabled" keyPath="windowState.canRead" id="RdF-bd-001"/>
                                 </connections>
                             </button>
                             <scrollView autohidesScrollers="YES" horizontalLineScroll="10" horizontalPageScroll="10" verticalLineScroll="10" verticalPageScroll="10" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="kw9-O3-ygy">
@@ -465,6 +483,9 @@
                             <constraint firstItem="kw9-O3-ygy" firstAttribute="top" secondItem="wkn-6j-tjt" secondAttribute="bottom" constant="8" id="vEE-Hg-DJu"/>
                             <constraint firstItem="dYD-XE-EjC" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="tOy-S4-hL0" secondAttribute="leading" constant="458" id="wDU-WC-7QK"/>
                             <constraint firstItem="7qw-9s-TST" firstAttribute="top" secondItem="UVM-3a-9EC" secondAttribute="bottom" constant="8" id="xD1-S5-89b"/>
+                            <constraint firstItem="RdF-bt-001" firstAttribute="leading" secondItem="tOy-S4-hL0" secondAttribute="leading" constant="10" id="RdF-lg-001"/>
+                            <constraint firstItem="RdF-bt-001" firstAttribute="top" secondItem="UVM-3a-9EC" secondAttribute="bottom" constant="8" id="RdF-tp-001"/>
+                            <constraint firstItem="kw9-O3-ygy" firstAttribute="top" secondItem="RdF-bt-001" secondAttribute="bottom" constant="8" id="RdF-sc-001"/>
                         </constraints>
                     </view>
                     <connections>
@@ -472,6 +493,7 @@
                         <outlet property="filepathBox" destination="RyP-fO-7kx" id="7vf-P7-o7G"/>
                         <outlet property="logTextView" destination="mdg-h5-Lbn" id="waJ-6j-9kf"/>
                         <outlet property="mcuBox" destination="0Ph-Pe-wCm" id="8v8-eM-YFL"/>
+                        <outlet property="openButton" destination="epq-WH-s3H" id="mA4-MC-001"/>
                     </connections>
                 </viewController>
                 <customObject id="9uD-mB-xHs" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>

@@ -8,7 +8,7 @@ class MainWindow: NSWindow, NSDraggingDestination {
     func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         let pasteboard = sender.draggingPasteboard
         if pasteboard.pasteboardItems?.count == 1 {
-            if ["bin", "hex"].contains(NSURL(from: pasteboard)?.pathExtension) {
+            if ["bin", "hex", "uf2"].contains(NSURL(from: pasteboard)?.pathExtension) {
                 return .copy
             }
         }

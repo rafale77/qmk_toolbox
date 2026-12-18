@@ -6,6 +6,7 @@ class KiibohdDFUDevice: BootloaderDevice {
         name = "Kiibohd DFU"
         type = .kiibohdDfu
         resettable = true
+        readable = true
     }
 
     override func flash(_ mcu: String, file: String) {
@@ -19,5 +20,10 @@ class KiibohdDFUDevice: BootloaderDevice {
 
     override func reset(_ mcu: String) {
         runProcess("dfu-util", args: ["-a", "0", "-d", "1C11:B007", "-e"])
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // Same invocation as flash, reading flash back instead of writing.
+        runProcess("dfu-util", args: ["-a", "0", "-d", "1C11:B007", "-U", file])
     }
 }

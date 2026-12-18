@@ -124,6 +124,8 @@ class USBListener: BootloaderDeviceDelegate {
             return LUFAHIDDevice(usbDevice: usbDevice)
         case .lufaMs:
             return LUFAMSDevice(usbDevice: usbDevice)
+        case .picotool:
+            return PicotoolDevice(usbDevice: usbDevice)
         case .stm32Dfu:
             return STM32DFUDevice(usbDevice: usbDevice)
         case .stm32duino:
@@ -226,6 +228,15 @@ class USBListener: BootloaderDeviceDelegate {
         case 0x28E9:
             if productID == 0x0189 {
                 return .gd32vDfu
+            }
+        case 0x2E8A: // Raspberry Pi
+            switch productID {
+            case 0x0003: // RP2040 BOOTSEL
+                return .picotool
+            case 0x000F: // RP2350 BOOTSEL
+                return .picotool
+            default:
+                break
             }
         case 0x314B: // Geehy Semiconductor Co. Ltd.
             if productID == 0x0106 {

@@ -6,6 +6,7 @@ class STM32DFUDevice: BootloaderDevice {
         name = "STM32 DFU"
         type = .stm32Dfu
         resettable = true
+        readable = true
     }
 
     override func flash(_ mcu: String, file: String) {
@@ -19,5 +20,11 @@ class STM32DFUDevice: BootloaderDevice {
 
     override func reset(_ mcu: String) {
         runProcess("dfu-util", args: ["-a", "0", "-d", "0483:DF11", "-s", "0x08000000:leave"])
+    }
+
+    override func readFirmware(_ mcu: String, to file: String) {
+        // Same invocation as flash, reading flash back instead of writing.
+        // Fails on read-protected (RDP) chips, which is non-destructive.
+        runProcess("dfu-util", args: ["-a", "0", "-d", "0483:DF11", "-s", "0x08000000:leave", "-U", file])
     }
 }
