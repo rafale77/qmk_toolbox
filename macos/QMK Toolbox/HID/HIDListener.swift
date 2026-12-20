@@ -6,6 +6,7 @@ let CONSOLE_USAGE: UInt16      = 0x0074
 let RAW_USAGE_PAGE: UInt16     = 0xFF60
 let RAW_USAGE: UInt16          = 0x0061
 
+@MainActor
 protocol HIDListenerDelegate: AnyObject {
     func hidDeviceDidConnect(_ device: HIDDevice)
 
@@ -14,6 +15,7 @@ protocol HIDListenerDelegate: AnyObject {
     func consoleDevice(_ device: HIDConsoleDevice, didReceiveReport report: String)
 }
 
+@MainActor
 class HIDListener: HIDConsoleDeviceDelegate {
     weak var delegate: HIDListenerDelegate?
 
@@ -21,26 +23,39 @@ class HIDListener: HIDConsoleDeviceDelegate {
 
     var devices: [HIDDevice] = []
 
+    private var opaqueSelf: UnsafeMutableRawPointer?
+    private var isStarted = false
+
     init() {
         hidManager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
         IOHIDManagerSetDeviceMatching(hidManager, nil)
     }
 
     func start() {
+        guard !isStarted else { return }
+        isStarted = true
+
         IOHIDManagerScheduleWithRunLoop(hidManager, RunLoop.current.getCFRunLoop(), CFRunLoopMode.defaultMode.rawValue)
         IOHIDManagerOpen(hidManager, IOOptionBits(kIOHIDOptionsTypeNone))
 
+        // The HID manager is scheduled on the main run loop, so the
+        // callbacks always run on the main thread.
         let matchingCallback: IOHIDDeviceCallback = { context, result, sender, device in
             let listener: HIDListener = Unmanaged<HIDListener>.fromOpaque(context!).takeUnretainedValue()
-            listener.deviceConnected(device)
+            MainActor.assumeIsolated {
+                listener.deviceConnected(device)
+            }
         }
 
         let removalCallback: IOHIDDeviceCallback = { context, result, sender, device in
             let listener: HIDListener = Unmanaged<HIDListener>.fromOpaque(context!).takeUnretainedValue()
-            listener.deviceDisconnected(device)
+            MainActor.assumeIsolated {
+                listener.deviceDisconnected(device)
+            }
         }
 
         let unsafeSelf = Unmanaged.passRetained(self).toOpaque()
+        opaqueSelf = unsafeSelf
         IOHIDManagerRegisterDeviceMatchingCallback(hidManager, matchingCallback, unsafeSelf)
         IOHIDManagerRegisterDeviceRemovalCallback(hidManager, removalCallback, unsafeSelf)
     }
@@ -77,9 +92,18 @@ class HIDListener: HIDConsoleDeviceDelegate {
     }
 
     func stop() {
-        let unsafeSelf = Unmanaged.passRetained(self).toOpaque()
-        IOHIDManagerRegisterDeviceMatchingCallback(hidManager, nil, unsafeSelf)
-        IOHIDManagerRegisterDeviceRemovalCallback(hidManager, nil, unsafeSelf)
+        guard isStarted else { return }
+        isStarted = false
+        devices = []
+
+        // Unregister with the same retained context used by start(), then
+        // balance that retain instead of leaking a second one here.
+        if let opaqueSelf {
+            IOHIDManagerRegisterDeviceMatchingCallback(hidManager, nil, opaqueSelf)
+            IOHIDManagerRegisterDeviceRemovalCallback(hidManager, nil, opaqueSelf)
+            Unmanaged<HIDListener>.fromOpaque(opaqueSelf).release()
+            self.opaqueSelf = nil
+        }
         IOHIDManagerUnscheduleFromRunLoop(hidManager, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
         IOHIDManagerClose(hidManager, IOOptionBits(kIOHIDOptionsTypeNone))
     }

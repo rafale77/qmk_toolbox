@@ -1,6 +1,8 @@
 import Foundation
+import IOKit
 import IOKit.usb
 
+@MainActor
 protocol USBListenerDelegate: AnyObject {
     func usbDeviceDidConnect(_ device: USBDevice)
 
@@ -13,45 +15,82 @@ protocol USBListenerDelegate: AnyObject {
     func bootloaderDevice(_ device: BootloaderDevice, didReceiveCommandOutput data: String, type: MessageType)
 }
 
+@MainActor
 class USBListener: BootloaderDeviceDelegate {
     weak var delegate: USBListenerDelegate?
 
     var devices: [USBDeviceProtocol] = []
 
     private var notificationPort: IONotificationPortRef?
+    private var opaqueSelf: UnsafeMutableRawPointer?
+    private var connectedIter: io_iterator_t = 0
+    private var disconnectedIter: io_iterator_t = 0
+    private var isStarted = false
 
+    // Only called on the main thread (see BootloaderDevice.print), so
+    // forwarding straight to the delegate is safe.
     func bootloaderDevice(_ device: BootloaderDevice, didReceiveCommandOutput data: String, type: MessageType) {
         delegate?.bootloaderDevice(device, didReceiveCommandOutput: data, type: type)
     }
 
     func start() {
+        guard !isStarted else { return }
+        isStarted = true
+
         notificationPort = IONotificationPortCreate(kIOMainPortDefault)
         let runLoopSource = IONotificationPortGetRunLoopSource(notificationPort).takeUnretainedValue()
         CFRunLoopAddSource(RunLoop.current.getCFRunLoop(), runLoopSource, .defaultMode)
 
+        // The notification port is attached to the main run loop, so the
+        // callbacks always run on the main thread.
         let matchingCallback: IOServiceMatchingCallback = { context, iterator in
             let listener = Unmanaged<USBListener>.fromOpaque(context!).takeUnretainedValue()
-            listener.deviceConnected(iterator)
+            MainActor.assumeIsolated {
+                listener.deviceConnected(iterator)
+            }
         }
         let removalCallback: IOServiceMatchingCallback = { context, iterator in
             let listener = Unmanaged<USBListener>.fromOpaque(context!).takeUnretainedValue()
-            listener.deviceDisconnected(iterator)
+            MainActor.assumeIsolated {
+                listener.deviceDisconnected(iterator)
+            }
         }
 
         let unsafeSelf = Unmanaged.passRetained(self).toOpaque()
+        opaqueSelf = unsafeSelf
         let usbMatcher = IOServiceMatching(kIOUSBDeviceClassName) as NSDictionary
-        var usbConnectedIter: io_iterator_t = 0
-        var usbDisconnectedIter: io_iterator_t = 0
 
-        IOServiceAddMatchingNotification(notificationPort, kIOFirstMatchNotification, usbMatcher, matchingCallback, unsafeSelf, &usbConnectedIter)
-        deviceConnected(usbConnectedIter)
-        IOServiceAddMatchingNotification(notificationPort, kIOTerminatedNotification, usbMatcher, removalCallback, unsafeSelf, &usbDisconnectedIter)
-        deviceDisconnected(usbDisconnectedIter)
+        IOServiceAddMatchingNotification(notificationPort, kIOFirstMatchNotification, usbMatcher, matchingCallback, unsafeSelf, &connectedIter)
+        deviceConnected(connectedIter)
+        IOServiceAddMatchingNotification(notificationPort, kIOTerminatedNotification, usbMatcher, removalCallback, unsafeSelf, &disconnectedIter)
+        deviceDisconnected(disconnectedIter)
     }
 
     func stop() {
+        guard isStarted else { return }
+        isStarted = false
         devices = []
-        IONotificationPortDestroy(notificationPort)
+
+        // Releasing an iterator destroys its notification; remove the
+        // run-loop source and destroy the port, then balance the
+        // passRetained from start().
+        if let notificationPort {
+            if connectedIter != 0 {
+                IOObjectRelease(connectedIter)
+                connectedIter = 0
+            }
+            if disconnectedIter != 0 {
+                IOObjectRelease(disconnectedIter)
+                disconnectedIter = 0
+            }
+            CFRunLoopRemoveSource(RunLoop.current.getCFRunLoop(), IONotificationPortGetRunLoopSource(notificationPort).takeUnretainedValue(), .defaultMode)
+            IONotificationPortDestroy(notificationPort)
+            self.notificationPort = nil
+        }
+        if let opaqueSelf {
+            Unmanaged<USBListener>.fromOpaque(opaqueSelf).release()
+            self.opaqueSelf = nil
+        }
     }
 
     func deviceConnected(_ iterator: io_iterator_t) {
@@ -99,27 +138,27 @@ class USBListener: BootloaderDeviceDelegate {
 
     func createDevice(service: io_service_t) -> USBDeviceProtocol {
         let usbDevice = USBDevice(service: service)
-        let deviceType = deviceType(vendorID: usbDevice.vendorID, productID: usbDevice.productID, revisionBCD: usbDevice.revisionBCD)
+        let deviceType = BootloaderTypeResolver.deviceType(vendorID: usbDevice.vendorID, productID: usbDevice.productID, revisionBCD: usbDevice.revisionBCD)
 
         switch deviceType {
         case .apm32Dfu:
-            return APM32DFUDevice(usbDevice: usbDevice)
+            return DFUUtilDevice(usbDevice: usbDevice, name: "APM32 DFU", type: .apm32Dfu, deviceID: "314B:0106", flashAddress: "0x08000000:leave")
         case .atmelDfu, .qmkDfu:
             return AtmelDFUDevice(usbDevice: usbDevice)
         case .atmelSamBa:
             return AtmelSAMBADevice(usbDevice: usbDevice)
         case .avrIsp:
-            return AVRISPDevice(usbDevice: usbDevice)
+            return AvrdudeDevice(usbDevice: usbDevice, name: "AVR ISP", type: .avrIsp, programmer: "avrisp", usesSerialPort: true)
         case .bootloadHid:
             return BootloadHIDDevice(usbDevice: usbDevice)
         case .caterina:
-            return CaterinaDevice(usbDevice: usbDevice)
+            return AvrdudeDevice(usbDevice: usbDevice, name: "Caterina", type: .caterina, programmer: "avr109", usesSerialPort: true)
         case .gd32vDfu:
-            return GD32VDFUDevice(usbDevice: usbDevice)
+            return DFUUtilDevice(usbDevice: usbDevice, name: "GD32V DFU", type: .gd32vDfu, deviceID: "28E9:0189", flashAddress: "0x08000000:leave")
         case .halfKay:
             return HalfKayDevice(usbDevice: usbDevice)
         case .kiibohdDfu:
-            return KiibohdDFUDevice(usbDevice: usbDevice)
+            return DFUUtilDevice(usbDevice: usbDevice, name: "Kiibohd DFU", type: .kiibohdDfu, deviceID: "1C11:B007", flashAddress: nil)
         case .lufaHid, .qmkHid:
             return LUFAHIDDevice(usbDevice: usbDevice)
         case .lufaMs:
@@ -127,13 +166,13 @@ class USBListener: BootloaderDeviceDelegate {
         case .picotool:
             return PicotoolDevice(usbDevice: usbDevice)
         case .stm32Dfu:
-            return STM32DFUDevice(usbDevice: usbDevice)
+            return DFUUtilDevice(usbDevice: usbDevice, name: "STM32 DFU", type: .stm32Dfu, deviceID: "0483:DF11", flashAddress: "0x08000000:leave")
         case .stm32duino:
             return STM32DuinoDevice(usbDevice: usbDevice)
         case .usbAsp:
-            return USBAspDevice(usbDevice: usbDevice)
+            return AvrdudeDevice(usbDevice: usbDevice, name: "USBasp", type: .usbAsp, programmer: "usbasp", usesSerialPort: false)
         case .usbTinyIsp:
-            return USBTinyISPDevice(usbDevice: usbDevice)
+            return AvrdudeDevice(usbDevice: usbDevice, name: "USBTinyISP", type: .usbTinyIsp, programmer: "usbtiny", usesSerialPort: false)
         case .wb32Dfu:
             return WB32DFUDevice(usbDevice: usbDevice)
         case .none:
@@ -141,115 +180,4 @@ class USBListener: BootloaderDeviceDelegate {
         }
     }
 
-    func deviceType(vendorID: UInt16, productID: UInt16, revisionBCD: UInt16) -> BootloaderType {
-        switch vendorID {
-        case 0x03EB: // Atmel Corporation
-            switch productID {
-            case 0x2045:
-                return .lufaMs
-            case 0x2067:
-                // Unicode Ψ
-                return revisionBCD == 0x0936 ? .qmkHid : .lufaHid
-            // ATmega16U2, ATmega32U2, ATmega16U4, ATmega32U4, AT90USB64, AT90USB162, AT90USB128
-            case 0x2FEF, 0x2FF0, 0x2FF3, 0x2FF4, 0x2FF9, 0x2FFA, 0x2FFB:
-                // Unicode Ψ
-                return revisionBCD == 0x0936 ? .qmkDfu : .atmelDfu
-            case 0x6124:
-                return .atmelSamBa
-            default:
-                break
-            }
-        case 0x0483: // STMicroelectronics
-            if productID == 0xDF11 {
-                return .stm32Dfu
-            }
-        case 0x1209: // pid.codes
-            if productID == 0x2302 { // Keyboardio Atreus 2 Bootloader
-                return .caterina
-            }
-        case 0x16C0: // Van Ooijen Technische Informatica
-            switch productID {
-            case 0x0478:
-                return .halfKay
-            case 0x0483:
-                return .avrIsp
-            case 0x05DC:
-                return .usbAsp
-            case 0x05DF:
-                return .bootloadHid
-            default:
-                break
-            }
-        case 0x1781: // MECANIQUE
-            if productID == 0x0C9F {
-                return .usbTinyIsp
-            }
-        case 0x1B4F: // Spark Fun Electronics
-            switch productID {
-            case 0x9203, 0x9205, 0x9207: // Pro Micro 3V3/8MHz, Pro Micro 5V/16MHz, LilyPad 3V3/8MHz (and some Pro Micro clones)
-                return .caterina
-            default:
-                break
-            }
-        case 0x1C11: // Input Club Inc.
-            if productID == 0xB007 {
-                return .kiibohdDfu
-            }
-            break
-        case 0x1EAF: // Leaflabs
-            if productID == 0x0003 {
-                return .stm32duino
-            }
-        case 0x1FFB: // Pololu Corporation
-            if productID == 0x0101 { // A-Star 32U4
-                return .caterina
-            }
-        case 0x2341: // Arduino SA
-            switch productID {
-            case 0x0036, 0x0037: // Leonardo, Micro
-                return .caterina
-            default:
-                break
-            }
-        case 0x2A03: // dog hunter AG
-            switch productID {
-            case 0x0036, 0x0037, 0x0040: // Leonardo, Micro, ETH
-                return .caterina
-            default:
-                break
-            }
-        case 0x239A: // Adafruit
-            switch productID {
-            case 0x000C, 0x000D, 0x000E: // Feather 32U4, ItsyBitsy 32U4 3V3/8MHz, ItsyBitsy 32U4 5V/16MHz
-                return .caterina
-            default:
-                break
-            }
-        case 0x28E9:
-            if productID == 0x0189 {
-                return .gd32vDfu
-            }
-        case 0x2E8A: // Raspberry Pi
-            switch productID {
-            case 0x0003: // RP2040 BOOTSEL
-                return .picotool
-            case 0x000F: // RP2350 BOOTSEL
-                return .picotool
-            default:
-                break
-            }
-        case 0x314B: // Geehy Semiconductor Co. Ltd.
-            if productID == 0x0106 {
-                return .apm32Dfu
-            }
-        case 0x342D: // WestBerryTech
-            if productID == 0xDFA0 {
-                return .wb32Dfu
-            }
-        default:
-            break
-        }
-
-        return .none
-    }
 }

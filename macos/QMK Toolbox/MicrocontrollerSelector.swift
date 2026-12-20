@@ -20,9 +20,9 @@ class MicrocontrollerSelector: NSComboBox, NSComboBoxDelegate, NSComboBoxDataSou
             let fileContents = try String(contentsOfFile: path, encoding: .utf8)
 
             for microcontroller in fileContents.split(separator: "\n") {
-                guard microcontroller.count > 0 else { return }
+                guard microcontroller.count > 0 else { continue }
                 let parts = microcontroller.components(separatedBy: ":")
-                guard parts.count == 2 else { return }
+                guard parts.count == 2 else { continue }
                 keys.append(parts[0])
                 values.append(parts[1])
             }
@@ -40,7 +40,8 @@ class MicrocontrollerSelector: NSComboBox, NSComboBoxDelegate, NSComboBoxDataSou
     }
 
     func keyForSelectedItem() -> String {
-        keys[indexOfSelectedItem]
+        guard indexOfSelectedItem >= 0 && indexOfSelectedItem < keys.count else { return "" }
+        return keys[indexOfSelectedItem]
     }
 
     func comboBox(_ comboBox: NSComboBox, objectValueForItemAt index: Int) -> Any? {

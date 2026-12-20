@@ -2,7 +2,11 @@ import Cocoa
 
 class MainWindow: NSWindow, NSDraggingDestination {
     override func awakeFromNib() {
-        self.registerForDraggedTypes([.fileURL])
+        // Nib loading happens on the main thread; awakeFromNib itself is
+        // nonisolated in the SDK.
+        MainActor.assumeIsolated {
+            self.registerForDraggedTypes([.fileURL])
+        }
     }
 
     func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {

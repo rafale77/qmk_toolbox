@@ -1,6 +1,6 @@
 import Foundation
 
-class AtmelDFUDevice: BootloaderDevice {
+class AtmelDFUDevice: BootloaderDevice, @unchecked Sendable {
     override init(usbDevice: USBDevice) {
         super.init(usbDevice: usbDevice)
         if revisionBCD == 0x0936 {
@@ -17,42 +17,45 @@ class AtmelDFUDevice: BootloaderDevice {
 
     override var firmwareExtension: String { "hex" }
 
-    override func flash(_ mcu: String, file: String) {
-        runProcess("dfu-programmer", args: [mcu, "erase", "--force"])
-        runProcess("dfu-programmer", args: [mcu, "flash", "--force", file])
-        runProcess("dfu-programmer", args: [mcu, "reset"])
+    override func flash(_ mcu: String, file: String) -> Bool {
+        guard runProcess("dfu-programmer", args: [mcu, "erase", "--force"]) else { return false }
+        guard runProcess("dfu-programmer", args: [mcu, "flash", "--force", file]) else { return false }
+        return runProcess("dfu-programmer", args: [mcu, "reset"])
     }
 
-    override func flashEEPROM(_ mcu: String, file: String) {
+    override func flashEEPROM(_ mcu: String, file: String) -> Bool {
         if type == .atmelDfu {
-            runProcess("dfu-programmer", args: [mcu, "erase", "--force"])
+            guard runProcess("dfu-programmer", args: [mcu, "erase", "--force"]) else { return false }
         }
-        runProcess("dfu-programmer", args: [mcu, "flash", "--force", "--suppress-validation", "--eeprom", file])
+        let succeeded = runProcess("dfu-programmer", args: [mcu, "flash", "--force", "--suppress-validation", "--eeprom", file])
         if type == .atmelDfu {
             print(message: "Please reflash device with firmware now", type: .bootloader)
         }
+        return succeeded
     }
 
-    override func reset(_ mcu: String) {
-        runProcess("dfu-programmer", args: [mcu, "reset"])
+    override func reset(_ mcu: String) -> Bool {
+        return runProcess("dfu-programmer", args: [mcu, "reset"])
     }
 
-    override func readFirmware(_ mcu: String, to file: String) {
+    override func readFirmware(_ mcu: String, to file: String) -> Bool {
         // dfu-programmer dumps Intel hex to stdout; capture it and save it
         // to a file. Only non-blank pages are dumped, so the result stays
         // compact and can be re-flashed with the Flash button.
         guard !mcu.isEmpty else {
             print(message: "Please select a microcontroller", type: .error)
-            return
+            return false
         }
 
-        guard let data = runProcessCaptureOutput("dfu-programmer", args: [mcu, "read"]) else { return }
+        guard let data = runProcessCaptureOutput("dfu-programmer", args: [mcu, "read"]) else { return false }
 
         do {
             try data.write(to: URL(fileURLWithPath: file))
             print(message: "Firmware saved to \(file)", type: .commandOutput)
+            return true
         } catch let error {
             print(message: "Could not save file: \(error.localizedDescription)", type: .error)
+            return false
         }
     }
 }

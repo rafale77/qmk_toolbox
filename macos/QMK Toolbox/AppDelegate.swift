@@ -1,6 +1,7 @@
 import Cocoa
 
 @main
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     @objc dynamic var windowState = WindowState.shared
 
@@ -10,7 +11,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        NotificationCenter.default.post(name: NSNotification.Name("OpenedFile"), object: urls[0])
+        guard let url = urls.first else { return }
+        NotificationCenter.default.post(name: NSNotification.Name("OpenedFile"), object: url)
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

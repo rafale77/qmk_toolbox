@@ -1,7 +1,7 @@
 import Foundation
 import IOKit.storage
 
-class LUFAMSDevice: BootloaderDevice {
+class LUFAMSDevice: BootloaderDevice, @unchecked Sendable {
     private var mountPoint: String?
 
     override init(usbDevice: USBDevice) {
@@ -14,10 +14,10 @@ class LUFAMSDevice: BootloaderDevice {
         }
     }
 
-    override func flash(_ mcu: String, file: String) {
+    override func flash(_ mcu: String, file: String) -> Bool {
         guard file.lowercased().hasSuffix(".bin") else {
             print(message: "Only firmware files in .bin format can be flashed with this bootloader!", type: .error)
-            return
+            return false
         }
 
         let destFile = "\(mountPoint!)/FLASH.BIN"
@@ -37,19 +37,21 @@ class LUFAMSDevice: BootloaderDevice {
             try fileManager.copyItem(atPath: file, toPath: destFile)
 
             print(message: "Done, please eject drive now.", type: .command)
+            return true
         } catch let error {
             print(message: "IO Error: \(error.localizedDescription)", type: .error)
+            return false
         }
     }
 
-    override func readFirmware(_ mcu: String, to file: String) {
+    override func readFirmware(_ mcu: String, to file: String) -> Bool {
         // The volume is a flash-backed file interface: FLASH.BIN on it is
         // the firmware that was last written through this bootloader.
         let sourceFile = "\(mountPoint!)/FLASH.BIN"
 
         guard FileManager.default.fileExists(atPath: sourceFile) else {
             print(message: "No firmware file (FLASH.BIN) found on the device volume", type: .error)
-            return
+            return false
         }
 
         do {
@@ -58,8 +60,10 @@ class LUFAMSDevice: BootloaderDevice {
             }
             try FileManager.default.copyItem(atPath: sourceFile, toPath: file)
             print(message: "Firmware saved to \(file)", type: .commandOutput)
+            return true
         } catch let error {
             print(message: "IO Error: \(error.localizedDescription)", type: .error)
+            return false
         }
     }
 

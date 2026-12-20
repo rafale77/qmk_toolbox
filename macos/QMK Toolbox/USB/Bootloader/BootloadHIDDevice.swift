@@ -1,6 +1,6 @@
 import Foundation
 
-class BootloadHIDDevice: BootloaderDevice {
+class BootloadHIDDevice: BootloaderDevice, @unchecked Sendable {
     override init(usbDevice: USBDevice) {
         super.init(usbDevice: usbDevice)
         name = "BootloadHID"
@@ -8,11 +8,11 @@ class BootloadHIDDevice: BootloaderDevice {
         resettable = true
     }
 
-    override func flash(_ mcu: String, file: String) {
-        runProcess("bootloadHID", args: ["-r", file])
+    override func flash(_ mcu: String, file: String) -> Bool {
+        return runProcess("bootloadHID", args: ["-r", file])
     }
 
-    override func reset(_ mcu: String) {
-        runProcess("bootloadHID", args: ["-r"])
+    override func reset(_ mcu: String) -> Bool {
+        return runProcess("bootloadHID", args: ["-r"])
     }
 }

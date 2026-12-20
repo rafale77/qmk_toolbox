@@ -20,6 +20,20 @@
                ReferencedContainer = "container:QMK Toolbox.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5A2000202F000000000000E1"
+               BuildableName = "QMK ToolboxTests.xctest"
+               BlueprintName = "QMK ToolboxTests"
+               ReferencedContainer = "container:QMK Toolbox.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -37,6 +51,15 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5A2000202F000000000000E1"
+               BuildableName = "QMK ToolboxTests.xctest"
+               BlueprintName = "QMK ToolboxTests"
+               ReferencedContainer = "container:QMK Toolbox.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

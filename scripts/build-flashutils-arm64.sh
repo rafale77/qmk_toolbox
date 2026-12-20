@@ -37,6 +37,7 @@
 #   static                            fetch official arm64 tools w/o deps
 #   stage                             back up x86_64 originals, copy arm64
 #                                     binaries into macos/QMK Toolbox/Resources
+#   strip                             strip debug symbols from staged binaries
 #   sign                              ad-hoc codesign every staged binary
 #   verify                            print arch/linkage/version of staged files
 #
@@ -294,7 +295,7 @@ build_wb32() {
 		# LIBUSB_INCLUDE_DIR as NOTFOUND.
 		rm -rf "$BLD/wb32"
 		logged wb32-cmake cmake -S "$SRC/wb32-dfu-updater" -B "$BLD/wb32" $POLICY \
-			-DCMAKE_BUILD_TYPE=Release $ARCH_FLAGS \
+			-DCMAKE_BUILD_TYPE=MinSizeRel $ARCH_FLAGS \
 			-DCMAKE_PREFIX_PATH="$STAGE" \
 			-DLIBUSB_LIBRARIES="$STAGE/lib/libusb-1.0.0.dylib"
 		logged wb32-make cmake --build "$BLD/wb32" -- -j"$JOBS"
@@ -332,8 +333,6 @@ build_picotool() {
 		bin="$(find "$STAGE/bin" "$BLD/picotool" -name picotool -type f -perm +111 2>/dev/null | head -1)"
 		[[ -n "$bin" ]] || die "picotool binary not found"
 		cp -f "$bin" "$OUT/picotool"
-		# Trim ~600KB of symbols; the sign target re-signs afterwards.
-		strip -S -x "$OUT/picotool" 2>/dev/null || true
 		log "built $OUT/picotool"
 	fi
 }
@@ -348,7 +347,6 @@ build_teensy() {
 		# HID manager — no external dylib dependencies.
 		logged teensy-make make -C "$SRC/teensyloader" OS=MACOSX
 		cp -f "$SRC/teensyloader/teensy_loader_cli" "$OUT/teensy_loader_cli"
-		strip -S "$OUT/teensy_loader_cli" 2>/dev/null || true
 		log "built $OUT/teensy_loader_cli"
 	fi
 }
@@ -362,7 +360,6 @@ build_hidboot() {
 		# Same IOKit-based macOS build as teensy_loader_cli.
 		logged hidboot-make make -C "$SRC/lufa/Bootloaders/HID/HostLoaderApp" OS=MACOSX
 		cp -f "$SRC/lufa/Bootloaders/HID/HostLoaderApp/hid_bootloader_cli" "$OUT/hid_bootloader_cli"
-		strip -S "$OUT/hid_bootloader_cli" 2>/dev/null || true
 		log "built $OUT/hid_bootloader_cli"
 	fi
 }
@@ -405,6 +402,16 @@ stage() {
 	log "staged ${#DYNAMIC_TOOLS[@]} tools + ${#STATIC_TOOLS[@]} static tools + ${#DYLIBS[@]} dylibs into Resources/"
 }
 
+# Remove debug symbols and unneeded sections from every staged binary.
+# Run after stage and before sign: stripping invalidates signatures.
+strip_binaries() {
+	local f
+	for f in "${DYNAMIC_TOOLS[@]}" "${STATIC_TOOLS[@]}" "${DYLIBS[@]}"; do
+		strip -S -x "$RES/$f"
+	done
+	log "stripped all staged binaries"
+}
+
 sign() {
 	local f
 	for f in "${DYNAMIC_TOOLS[@]}" "${STATIC_TOOLS[@]}" "${DYLIBS[@]}"; do
@@ -427,7 +434,7 @@ verify() {
 
 main() {
 	local targets=("$@")
-	[[ ${#targets[@]} -gt 0 ]] || targets=(libusb usbcompat avrdude dfuprog dfuutil bootloadhid wb32 picotool teensy hidboot static stage sign verify)
+	[[ ${#targets[@]} -gt 0 ]] || targets=(libusb usbcompat avrdude dfuprog dfuutil bootloadhid wb32 picotool teensy hidboot static stage strip sign verify)
 	for t in "${targets[@]}"; do
 		case "$t" in
 		libusb) build_libusb ;;
@@ -442,9 +449,10 @@ main() {
 		hidboot) build_hidboot ;;
 		static) build_static ;;
 		stage) stage ;;
+		strip) strip_binaries ;;
 		sign) sign ;;
 		verify) verify ;;
-		all) main libusb usbcompat avrdude dfuprog dfuutil bootloadhid wb32 picotool teensy hidboot static stage sign verify; exit 0 ;;
+		all) main libusb usbcompat avrdude dfuprog dfuutil bootloadhid wb32 picotool teensy hidboot static stage strip sign verify; exit 0 ;;
 		*) die "unknown target: $t" ;;
 		esac
 	done

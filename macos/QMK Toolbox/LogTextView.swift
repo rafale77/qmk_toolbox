@@ -1,11 +1,31 @@
 import Cocoa
 
 class LogTextView: NSTextView {
+    private static let font: NSFont = NSFont.userFixedPitchFont(ofSize: 12)
+        ?? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+
+    // Asset-catalog colors are resolved once and cached instead of being
+    // looked up on every log line.
+    private static var colorCache: [String: NSColor] = [:]
+
+    private static func color(named name: String, fallback: NSColor) -> NSColor {
+        if let cached = colorCache[name] {
+            return cached
+        }
+        let resolved = NSColor(named: name) ?? fallback
+        colorCache[name] = resolved
+        return resolved
+    }
+
     override func awakeFromNib() {
-        selectedTextAttributes = [
-            .backgroundColor: NSColor(named: "LogBoxSelection")!,
-            .foregroundColor: NSColor.white
-        ]
+        // Nib loading happens on the main thread; awakeFromNib itself is
+        // nonisolated in the SDK.
+        MainActor.assumeIsolated {
+            self.selectedTextAttributes = [
+                .backgroundColor: NSColor(named: "LogBoxSelection")!,
+                .foregroundColor: NSColor.white
+            ]
+        }
     }
 
     func logBootloader(_ message: String) {
@@ -50,39 +70,49 @@ class LogTextView: NSTextView {
             trimmedMessage.removeLast()
         }
 
-        trimmedMessage.split(separator: "\n").forEach { line in
-            switch type {
-            case .bootloader:
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageBootloader")!)
-            case .command:
-                append(string: "> \(line)\n", color: NSColor(named: "LogMessageDefault")!)
-            case .commandError:
-                append(string: "> ", color: NSColor(named: "LogMessageError")!)
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageInfo")!)
-            case .commandOutput:
-                append(string: "> ", color: NSColor(named: "LogMessageDefault")!)
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageInfo")!)
-            case .error:
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageError")!)
-            case .hid:
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageHID")!)
-            case .hidOutput:
-                append(string: "> ", color: NSColor(named: "LogMessageHID")!)
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageHIDOutput")!)
-            case .info:
-                append(string: "* ", color: NSColor(named: "LogMessageDefault")!)
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageInfo")!)
-            case .usb:
-                append(string: "\(line)\n", color: NSColor(named: "LogMessageDefault")!)
-            }
+        // Build the whole message as a single attributed string, then make
+        // one text-storage append and one scroll instead of one per line.
+        let attributed = NSMutableAttributedString()
+        for line in trimmedMessage.split(separator: "\n") {
+            appendLine(line, type: type, to: attributed)
+        }
+
+        guard attributed.length > 0 else { return }
+        textStorage?.append(attributed)
+        scrollToEndOfDocument(self)
+    }
+
+    private func appendLine(_ line: Substring, type: MessageType, to attributed: NSMutableAttributedString) {
+        switch type {
+        case .bootloader:
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageBootloader", fallback: .systemOrange)))
+        case .command:
+            attributed.append(Self.run("> \(line)\n", color: Self.color(named: "LogMessageDefault", fallback: .secondaryLabelColor)))
+        case .commandError:
+            attributed.append(Self.run("> ", color: Self.color(named: "LogMessageError", fallback: .systemRed)))
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageInfo", fallback: .labelColor)))
+        case .commandOutput:
+            attributed.append(Self.run("> ", color: Self.color(named: "LogMessageDefault", fallback: .secondaryLabelColor)))
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageInfo", fallback: .labelColor)))
+        case .error:
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageError", fallback: .systemRed)))
+        case .hid:
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageHID", fallback: .systemTeal)))
+        case .hidOutput:
+            attributed.append(Self.run("> ", color: Self.color(named: "LogMessageHID", fallback: .systemTeal)))
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageHIDOutput", fallback: .labelColor)))
+        case .info:
+            attributed.append(Self.run("* ", color: Self.color(named: "LogMessageDefault", fallback: .secondaryLabelColor)))
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageInfo", fallback: .labelColor)))
+        case .usb:
+            attributed.append(Self.run("\(line)\n", color: Self.color(named: "LogMessageDefault", fallback: .secondaryLabelColor)))
         }
     }
 
-    func append(string: String, color: NSColor) {
-        textStorage?.append(NSMutableAttributedString(string: string, attributes: [
+    private static func run(_ string: String, color: NSColor) -> NSAttributedString {
+        NSAttributedString(string: string, attributes: [
             .foregroundColor: color,
-            .font: NSFont.userFixedPitchFont(ofSize: 12)!
-        ]))
-        scrollToEndOfDocument(self)
+            .font: font
+        ])
     }
 }

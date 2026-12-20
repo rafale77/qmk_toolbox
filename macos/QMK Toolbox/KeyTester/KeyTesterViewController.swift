@@ -124,23 +124,35 @@ class KeyTesterViewController: NSViewController {
     @IBOutlet var lastVKLabel: NSTextField!
     @IBOutlet var flagsLabel: NSTextField!
 
+    private var eventMonitors: [Any] = []
+
     override func viewDidLoad() {
-        NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-            self.flagsChanged(with: event)
+        // Local monitors retain their handlers, so keep the tokens and
+        // remove them in viewWillDisappear. Handlers use [weak self] so
+        // a leaked monitor would not keep the controller alive.
+        let flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            self?.flagsChanged(with: event)
             return nil
         }
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            self.keyEvent(true, keyCode: event.keyCode)
+        let keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            self?.keyEvent(true, keyCode: event.keyCode)
             // Fn+Esc to close window
             if event.keyCode == kVK_Escape && event.modifierFlags.contains(.function) {
                 return event
             }
             return nil
         }
-        NSEvent.addLocalMonitorForEvents(matching: .keyUp) { event in
-            self.keyEvent(false, keyCode: event.keyCode)
+        let keyUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyUp) { [weak self] event in
+            self?.keyEvent(false, keyCode: event.keyCode)
             return nil
         }
+        eventMonitors = [flagsMonitor, keyDownMonitor, keyUpMonitor].compactMap { $0 }
+    }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        eventMonitors.forEach { NSEvent.removeMonitor($0) }
+        eventMonitors = []
     }
 
     override func flagsChanged(with event: NSEvent) {

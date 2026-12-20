@@ -24,8 +24,8 @@ class MainViewController: NSViewController, USBListenerDelegate {
         logTextView.menu?.addItem(NSMenuItem.separator())
         logTextView.menu?.addItem(clearMenuItem)
 
-        NotificationCenter.default.addObserver(forName: NSNotification.Name("AutoFlashEnabledChanged"), object: nil, queue: .main, using: autoFlashEnabledChanged(_:))
-        NotificationCenter.default.addObserver(forName: NSNotification.Name("OpenedFile"), object: nil, queue: .main, using: openedFile(_:))
+        NotificationCenter.default.addObserver(self, selector: #selector(autoFlashEnabledChanged(_:)), name: NSNotification.Name("AutoFlashEnabledChanged"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(openedFile(_:)), name: NSNotification.Name("OpenedFile"), object: nil)
 
         let version = Bundle.main.infoDictionary!["CFBundleShortVersionString"] as! String
         logTextView.logInfo("QMK Toolbox \(version) (https://qmk.fm/toolbox)")
@@ -69,12 +69,12 @@ class MainViewController: NSViewController, USBListenerDelegate {
         filepathBox.stringValue = ""
     }
 
-    func autoFlashEnabledChanged(_ notification: Notification) {
+    @objc func autoFlashEnabledChanged(_ notification: Notification) {
         guard let enabled = notification.object as? Bool else { return }
         logTextView.logInfo("Auto-Flash \(enabled ? "enabled" : "disabled")")
     }
 
-    func openedFile(_ notification: Notification) {
+    @objc func openedFile(_ notification: Notification) {
         guard let file = notification.object as? URL else { return }
         setFilePath(file)
     }
@@ -138,6 +138,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
         }
 
         let mcu = mcuBox.keyForSelectedItem()
+        let bootloaders = findBootloaders()
 
         if !windowState.autoFlashEnabled {
             disableUI()
@@ -145,14 +146,22 @@ class MainViewController: NSViewController, USBListenerDelegate {
 
         logTextView.logBootloader("Attempting to flash, please don't remove device")
 
-        for b in findBootloaders() {
-            b.flash(mcu, file: file)
-        }
-
-        logTextView.logBootloader("Flash complete")
-
-        if !windowState.autoFlashEnabled {
-            enableUI()
+        // Flashing blocks on Process.waitUntilExit, so run it off the main
+        // thread; the completion log and UI re-enable hop back to main.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            for b in bootloaders {
+                if !b.flash(mcu, file: file) {
+                    succeeded = false
+                }
+            }
+            DispatchQueue.main.async {
+                self.logTextView.logBootloader(succeeded ? "Flash complete" : "Flash finished with errors — see the log above")
+                if !self.windowState.autoFlashEnabled {
+                    self.enableUI()
+                }
+            }
         }
     }
 
@@ -163,19 +172,26 @@ class MainViewController: NSViewController, USBListenerDelegate {
         }
 
         let mcu = mcuBox.keyForSelectedItem()
+        let bootloaders = findBootloaders()
 
         if !windowState.autoFlashEnabled {
             disableUI()
         }
 
-        for b in findBootloaders() {
-            if b.resettable {
-                b.reset(mcu)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            for b in bootloaders {
+                if b.resettable && !b.reset(mcu) {
+                    succeeded = false
+                }
             }
-        }
-
-        if !windowState.autoFlashEnabled {
-            enableUI()
+            DispatchQueue.main.async {
+                self.logTextView.logBootloader(succeeded ? "Reset complete" : "Reset finished with errors — see the log above")
+                if !self.windowState.autoFlashEnabled {
+                    self.enableUI()
+                }
+            }
         }
     }
 
@@ -186,6 +202,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
          }
 
         let mcu = mcuBox.keyForSelectedItem()
+        let bootloaders = findBootloaders()
 
         if !windowState.autoFlashEnabled {
             disableUI()
@@ -193,16 +210,20 @@ class MainViewController: NSViewController, USBListenerDelegate {
 
         logTextView.logBootloader("Attempting to clear EEPROM, please don't remove device")
 
-        for b in findBootloaders() {
-            if b.eepromFlashable {
-                b.flashEEPROM(mcu, file: "reset.eep")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            for b in bootloaders {
+                if b.eepromFlashable && !b.flashEEPROM(mcu, file: "reset.eep") {
+                    succeeded = false
+                }
             }
-        }
-
-        logTextView.logBootloader("EEPROM clear complete")
-
-        if !windowState.autoFlashEnabled {
-            enableUI()
+            DispatchQueue.main.async {
+                self.logTextView.logBootloader(succeeded ? "EEPROM clear complete" : "EEPROM clear finished with errors — see the log above")
+                if !self.windowState.autoFlashEnabled {
+                    self.enableUI()
+                }
+            }
         }
     }
 
@@ -213,6 +234,7 @@ class MainViewController: NSViewController, USBListenerDelegate {
         }
 
         let mcu = mcuBox.keyForSelectedItem()
+        let bootloaders = findBootloaders()
 
         if !windowState.autoFlashEnabled {
             disableUI()
@@ -220,16 +242,20 @@ class MainViewController: NSViewController, USBListenerDelegate {
 
         logTextView.logBootloader("Attempting to set handedness, please don't remove device")
 
-        for b in findBootloaders() {
-            if b.eepromFlashable {
-                b.flashEEPROM(mcu, file: left ? "reset_left.eep" : "reset_right.eep")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            for b in bootloaders {
+                if b.eepromFlashable && !b.flashEEPROM(mcu, file: left ? "reset_left.eep" : "reset_right.eep") {
+                    succeeded = false
+                }
             }
-        }
-
-        logTextView.logBootloader("EEPROM write complete")
-
-        if !windowState.autoFlashEnabled {
-            enableUI()
+            DispatchQueue.main.async {
+                self.logTextView.logBootloader(succeeded ? "EEPROM write complete" : "Handedness write finished with errors — see the log above")
+                if !self.windowState.autoFlashEnabled {
+                    self.enableUI()
+                }
+            }
         }
     }
 
@@ -268,16 +294,22 @@ class MainViewController: NSViewController, USBListenerDelegate {
         let directory = url.deletingLastPathComponent().path
         let base = url.deletingPathExtension().lastPathComponent
 
-        for b in readers {
-            // With several devices connected, keep each dump in its own file.
-            let fileName = readers.count > 1 ? "\(base)-\(b.name).\(b.firmwareExtension)" : "\(base).\(b.firmwareExtension)"
-            b.readFirmware(mcu, to: (directory as NSString).appendingPathComponent(fileName))
-        }
-
-        logTextView.logBootloader("Firmware read complete")
-
-        if !windowState.autoFlashEnabled {
-            enableUI()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            for b in readers {
+                // With several devices connected, keep each dump in its own file.
+                let fileName = readers.count > 1 ? "\(base)-\(b.name).\(b.firmwareExtension)" : "\(base).\(b.firmwareExtension)"
+                if !b.readFirmware(mcu, to: (directory as NSString).appendingPathComponent(fileName)) {
+                    succeeded = false
+                }
+            }
+            DispatchQueue.main.async {
+                self.logTextView.logBootloader(succeeded ? "Firmware read complete" : "Firmware read finished with errors — see the log above")
+                if !self.windowState.autoFlashEnabled {
+                    self.enableUI()
+                }
+            }
         }
     }
 
@@ -388,18 +420,26 @@ class MainViewController: NSViewController, USBListenerDelegate {
         var request = URLRequest(url: url)
         request.setValue("QMK Toolbox", forHTTPHeaderField: "User-Agent")
         let downloadTask = URLSession.shared.downloadTask(with: request) { urlOrNil, responseOrNil, errorOrNil in
-            guard let fileUrl = urlOrNil else { return }
+            guard let fileUrl = urlOrNil else {
+                DispatchQueue.main.async {
+                    self.logTextView.logError("Could not download file: \(errorOrNil?.localizedDescription ?? "no temporary file returned")")
+                }
+                return
+            }
             do {
                 let downloadsUrl = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
                 let destFileUrl = downloadsUrl.appendingPathComponent(url.lastPathComponent)
+                if FileManager.default.fileExists(atPath: destFileUrl.path) {
+                    try FileManager.default.removeItem(at: destFileUrl)
+                }
                 try FileManager.default.moveItem(at: fileUrl, to: destFileUrl)
 
-                DispatchQueue.main.sync {
+                DispatchQueue.main.async {
                     self.logTextView.logInfo("File saved to: \(destFileUrl.path)")
                     self.loadLocalFile(destFileUrl.path)
                 }
             } catch {
-                DispatchQueue.main.sync {
+                DispatchQueue.main.async {
                     self.logTextView.logError("Could not download file: \(error.localizedDescription)")
                 }
             }

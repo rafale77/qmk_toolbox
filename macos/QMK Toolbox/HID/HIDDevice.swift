@@ -4,11 +4,11 @@ class HIDDevice: Equatable, CustomStringConvertible {
     let hidDevice: IOHIDDevice
 
     var usagePage: UInt16 {
-        HIDDevice.uint16Property(kIOHIDDeviceUsagePageKey, for: hidDevice)!
+        HIDDevice.uint16Property(kIOHIDDeviceUsagePageKey, for: hidDevice) ?? 0
     }
 
     var usage: UInt16 {
-        HIDDevice.uint16Property(kIOHIDDeviceUsageKey, for: hidDevice)!
+        HIDDevice.uint16Property(kIOHIDDeviceUsageKey, for: hidDevice) ?? 0
     }
 
     var manufacturer: String? {
@@ -20,15 +20,15 @@ class HIDDevice: Equatable, CustomStringConvertible {
     }
 
     var vendorID: UInt16 {
-        HIDDevice.uint16Property(kIOHIDVendorIDKey, for: hidDevice)!
+        HIDDevice.uint16Property(kIOHIDVendorIDKey, for: hidDevice) ?? 0
     }
 
     var productID: UInt16 {
-        HIDDevice.uint16Property(kIOHIDProductIDKey, for: hidDevice)!
+        HIDDevice.uint16Property(kIOHIDProductIDKey, for: hidDevice) ?? 0
     }
 
     var revisionBCD: UInt16 {
-        HIDDevice.uint16Property(kIOHIDVersionNumberKey, for: hidDevice)!
+        HIDDevice.uint16Property(kIOHIDVersionNumberKey, for: hidDevice) ?? 0
     }
 
     init(_ device: IOHIDDevice) {
@@ -44,10 +44,13 @@ class HIDDevice: Equatable, CustomStringConvertible {
     }
 
     static func stringProperty(_ propertyName: String, for device: IOHIDDevice) -> String? {
-        return IOHIDDeviceGetProperty(device, propertyName as CFString) as! String?
+        return IOHIDDeviceGetProperty(device, propertyName as CFString) as? String
     }
 
     static func uint16Property(_ propertyName: String, for device: IOHIDDevice) -> UInt16? {
-        return (IOHIDDeviceGetProperty(device, propertyName as CFString) as! NSNumber?)!.uint16Value
+        guard let value = IOHIDDeviceGetProperty(device, propertyName as CFString) as? NSNumber else {
+            return nil
+        }
+        return value.uint16Value
     }
 }

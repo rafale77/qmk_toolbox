@@ -1,6 +1,6 @@
 import Foundation
 
-class HalfKayDevice: BootloaderDevice {
+class HalfKayDevice: BootloaderDevice, @unchecked Sendable {
     override init(usbDevice: USBDevice) {
         super.init(usbDevice: usbDevice)
         name = "HalfKay"
@@ -8,11 +8,11 @@ class HalfKayDevice: BootloaderDevice {
         resettable = true
     }
 
-    override func flash(_ mcu: String, file: String) {
-        runProcess("teensy_loader_cli", args: ["-mmcu=\(mcu)", file, "-v"])
+    override func flash(_ mcu: String, file: String) -> Bool {
+        return runProcess("teensy_loader_cli", args: ["-mmcu=\(mcu)", file, "-v"])
     }
 
-    override func reset(_ mcu: String) {
-        runProcess("teensy_loader_cli", args: ["-mmcu=\(mcu)", "-bv"])
+    override func reset(_ mcu: String) -> Bool {
+        return runProcess("teensy_loader_cli", args: ["-mmcu=\(mcu)", "-bv"])
     }
 }

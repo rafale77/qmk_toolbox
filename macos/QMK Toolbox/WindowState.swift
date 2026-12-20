@@ -1,6 +1,7 @@
 import Foundation
 
 @objc
+@MainActor
 class WindowState: NSObject {
     static let shared = WindowState()
 
@@ -11,6 +12,7 @@ class WindowState: NSObject {
 
     @objc dynamic var autoFlashEnabled: Bool = false {
         didSet {
+            guard oldValue != autoFlashEnabled else { return }
             NotificationCenter.default.post(name: NSNotification.Name("AutoFlashEnabledChanged"), object: autoFlashEnabled)
         }
     }

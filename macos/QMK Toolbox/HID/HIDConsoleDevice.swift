@@ -1,57 +1,62 @@
 import Foundation
 
+@MainActor
 protocol HIDConsoleDeviceDelegate: AnyObject {
     func consoleDevice(_ device: HIDConsoleDevice, didReceiveReport report: String)
 }
 
-class HIDConsoleDevice: HIDDevice {
+// @unchecked Sendable: all mutable state is confined to the main actor,
+// so the instance is safe to send into the report callback's isolated
+// region (which is what makes Unmanaged<HIDConsoleDevice> Sendable).
+@MainActor
+class HIDConsoleDevice: HIDDevice, @unchecked Sendable {
     weak var delegate: HIDConsoleDeviceDelegate?
 
-    private var reportBuffer: UnsafeMutablePointer<UInt8>
+    // Handed to the C report callback and never touched again from Swift.
+    // The initializer inherits non-isolation from HIDDevice.init, so the
+    // buffer itself must be nonisolated too.
+    nonisolated(unsafe) private let reportBuffer: UnsafeMutablePointer<UInt8>
 
-    private var reportBufferSize: Int = 0
+    // Read from the C report callback, so it must stay nonisolated.
+    nonisolated private let reportBufferSize: Int
+
+    private var lineBuffer = ConsoleLineBuffer()
 
     override init(_ device: IOHIDDevice) {
         reportBufferSize = IOHIDDeviceGetProperty(device, kIOHIDMaxInputReportSizeKey as CFString) as! Int
         reportBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: reportBufferSize)
 
+        // Non-capturing, so it converts to a stable C function pointer.
+        // passUnretained is safe: reports only arrive on the main run
+        // loop and HIDListener holds the only strong reference, so the
+        // device cannot deallocate while a callback is in flight. There
+        // is no unregister API for input report callbacks; releasing
+        // the IOHIDDevice (via ARC, when this deallocates) ends them.
         let inputReportCallback: IOHIDReportCallback = { context, result, sender, type, reportID, report, length in
-            let device = Unmanaged<HIDConsoleDevice>.fromOpaque(context!).takeUnretainedValue()
-            let reportData = Data(bytes: report, count: device.reportBufferSize)
-            device.reportReceived(reportData)
+            // Copy the report before leaving the callback: 'report' is
+            // only valid here. The device is never scheduled on an
+            // explicit run loop, so reports arrive on the main run loop.
+            // 'Unmanaged' is Sendable, so capture it and materialize the
+            // device inside the isolated region.
+            let unmanaged = Unmanaged<HIDConsoleDevice>.fromOpaque(context!)
+            let reportData = Data(bytes: report, count: unmanaged.takeUnretainedValue().reportBufferSize)
+            MainActor.assumeIsolated {
+                unmanaged.takeUnretainedValue().reportReceived(reportData)
+            }
         }
 
         super.init(device)
 
-        let unsafeSelf = Unmanaged.passRetained(self).toOpaque()
-        IOHIDDeviceRegisterInputReportCallback(hidDevice, reportBuffer, reportBufferSize, inputReportCallback, unsafeSelf)
+        IOHIDDeviceRegisterInputReportCallback(hidDevice, reportBuffer, reportBufferSize, inputReportCallback, Unmanaged.passUnretained(self).toOpaque())
     }
 
-    private var currentLine = Data()
+    deinit {
+        reportBuffer.deallocate()
+    }
 
     func reportReceived(_ report: Data) {
-        // Check if we have a completed line queued
-        var lineEnd = currentLine.firstIndex(of: UInt8(ascii: "\n"))
-        if lineEnd == nil {
-            // Partial line or nothing - append incoming report to current line
-            for b in report {
-                // Trim trailing null bytes
-                if b == 0 {
-                    break
-                }
-                currentLine.append(b)
-            }
-        }
-
-        // Check again for a completed line
-        lineEnd = currentLine.firstIndex(of: UInt8(ascii: "\n"))
-        while lineEnd != nil {
-            // Fire delegate with completed lines until we have none left
-            // Only convert to string at the last possible moment in case there is a UTF-8 sequence split across reports
-            guard let completedLine = String(data: currentLine[..<lineEnd!], encoding: .utf8) else { return }
-            currentLine = currentLine[currentLine.index(after: lineEnd!)...]
-            lineEnd = currentLine.firstIndex(of: UInt8(ascii: "\n"))
-            delegate?.consoleDevice(self, didReceiveReport: completedLine)
+        for line in lineBuffer.append(report) {
+            delegate?.consoleDevice(self, didReceiveReport: line)
         }
     }
 }

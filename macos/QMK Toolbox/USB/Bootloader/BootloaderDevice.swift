@@ -1,12 +1,21 @@
 import Foundation
 import IOKit.serial
 
+@MainActor
 protocol BootloaderDeviceDelegate: AnyObject {
     func bootloaderDevice(_ device: BootloaderDevice, didReceiveCommandOutput data: String, type: MessageType)
 }
 
-class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
-    weak var delegate: BootloaderDeviceDelegate?
+// @unchecked Sendable: instances are effectively immutable after init
+// (name/type/capability flags and the delegate are set once, on the main
+// thread), which is what lets flash run on a background queue while
+// output is forwarded to the main-actor delegate.
+class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible, @unchecked Sendable {
+    // The delegate protocol is main-actor isolated; this device is used
+    // from background queues while flashing, so the property itself must
+    // stay nonisolated. Access is main-thread only: assigned by
+    // USBListener (main actor) and called via print()'s main hop.
+    nonisolated(unsafe) weak var delegate: BootloaderDeviceDelegate?
 
     let usbDevice: USBDevice
 
@@ -54,22 +63,59 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
         self.usbDevice = usbDevice
     }
 
-    func flash(_ mcu: String, file: String) {}
+    // Each action returns whether it succeeded, so callers can report a
+    // failed flash instead of claiming success unconditionally. The default
+    // implementations are unimplemented, hence false.
+    func flash(_ mcu: String, file: String) -> Bool { false }
 
-    func flashEEPROM(_ mcu: String, file: String) {}
+    func flashEEPROM(_ mcu: String, file: String) -> Bool { false }
 
-    func reset(_ mcu: String) {}
+    func reset(_ mcu: String) -> Bool { false }
 
     // Reads the firmware currently flashed on the device and saves it to
     // 'file'. Only implemented for bootloaders whose protocol supports
     // reading flash back; gate on 'readable' before calling.
-    func readFirmware(_ mcu: String, to file: String) {}
+    func readFirmware(_ mcu: String, to file: String) -> Bool { false }
 
-    func runProcess(_ command: String, args: [String]) {
+    // NotificationCenter's addObserver handler is @Sendable in Swift 6,
+    // so the observer token can't be captured as a mutable local. A small
+    // box holds it instead; at most one data-available event per handle
+    // is ever in flight, so no extra synchronization is needed. The
+    // handle itself is recovered from the notification, so the handler
+    // captures only Sendable values.
+    private final class ObserverTokenBox: @unchecked Sendable {
+        var token: NSObjectProtocol?
+    }
+
+    private func observeHandle(_ handle: FileHandle, onData: @escaping @Sendable (Data) -> Void) -> NSObjectProtocol {
+        let box = ObserverTokenBox()
+        box.token = NotificationCenter.default.addObserver(forName: .NSFileHandleDataAvailable, object: handle, queue: nil) { notification in
+            guard let handle = notification.object as? FileHandle else { return }
+            let data = handle.availableData
+            guard data.count > 0 else {
+                if let token = box.token {
+                    NotificationCenter.default.removeObserver(token)
+                }
+                return
+            }
+            onData(data)
+            handle.waitForDataInBackgroundAndNotify()
+        }
+        return box.token!
+    }
+
+    // Runs a bundled flash tool, streaming its output to the log. Returns
+    // false if the tool could not be launched or exited non-zero.
+    func runProcess(_ command: String, args: [String]) -> Bool {
         print(message: "\(command) \(args.joined(separator: " "))", type: .command)
 
+        guard let executableURL = Bundle.main.url(forResource: command, withExtension: nil) else {
+            print(message: "Bundled tool not found: \(command)", type: .error)
+            return false
+        }
+
         let task = Process()
-        task.executableURL = Bundle.main.url(forResource: command, withExtension: nil)
+        task.executableURL = executableURL
         task.currentDirectoryURL = Bundle.main.resourceURL
         task.arguments = args
 
@@ -82,39 +128,28 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
         let errHandle = errPipe.fileHandleForReading
         errHandle.waitForDataInBackgroundAndNotify()
 
-        var outObserver: NSObjectProtocol!
-        outObserver = NotificationCenter.default.addObserver(forName: .NSFileHandleDataAvailable, object: outHandle, queue: nil) { notification -> Void in
-            let data = outHandle.availableData
-
-            guard data.count > 0 else {
-                NotificationCenter.default.removeObserver(outObserver!)
-                return
-            }
-
-            self.printOutput(String(decoding: data, as: UTF8.self))
-            outHandle.waitForDataInBackgroundAndNotify()
+        let outObserver = observeHandle(outHandle) { [weak self] data in
+            self?.printOutput(String(decoding: data, as: UTF8.self))
         }
-
-        var errObserver: NSObjectProtocol!
-        errObserver = NotificationCenter.default.addObserver(forName: .NSFileHandleDataAvailable, object: errHandle, queue: nil) { notification -> Void in
-            let data = errHandle.availableData
-
-            guard data.count > 0 else {
-                NotificationCenter.default.removeObserver(errObserver!)
-                return
-            }
-
-            self.printErrorOutput(String(decoding: data, as: UTF8.self))
-            errHandle.waitForDataInBackgroundAndNotify()
+        let errObserver = observeHandle(errHandle) { [weak self] data in
+            self?.printErrorOutput(String(decoding: data, as: UTF8.self))
         }
 
         do {
             try task.run()
             task.waitUntilExit()
         } catch let error {
+            NotificationCenter.default.removeObserver(outObserver)
+            NotificationCenter.default.removeObserver(errObserver)
             print(message: error.localizedDescription, type: .error)
-            return
+            return false
         }
+
+        if task.terminationStatus != 0 {
+            print(message: "\(command) exited with status \(task.terminationStatus)", type: .error)
+            return false
+        }
+        return true
     }
 
     // Like runProcess, but returns the process's standard output as data
@@ -135,17 +170,8 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
         let errHandle = errPipe.fileHandleForReading
         errHandle.waitForDataInBackgroundAndNotify()
 
-        var errObserver: NSObjectProtocol!
-        errObserver = NotificationCenter.default.addObserver(forName: .NSFileHandleDataAvailable, object: errHandle, queue: nil) { notification -> Void in
-            let data = errHandle.availableData
-
-            guard data.count > 0 else {
-                NotificationCenter.default.removeObserver(errObserver!)
-                return
-            }
-
-            self.printErrorOutput(String(decoding: data, as: UTF8.self))
-            errHandle.waitForDataInBackgroundAndNotify()
+        let errObserver = observeHandle(errHandle) { [weak self] data in
+            self?.printErrorOutput(String(decoding: data, as: UTF8.self))
         }
 
         do {
@@ -154,7 +180,7 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
             // captured data is complete when this returns.
             let data = outPipe.fileHandleForReading.readDataToEndOfFile()
             task.waitUntilExit()
-            NotificationCenter.default.removeObserver(errObserver!)
+            NotificationCenter.default.removeObserver(errObserver)
             return data
         } catch let error {
             print(message: error.localizedDescription, type: .error)
@@ -171,7 +197,14 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
     }
 
     func print(message: String, type: MessageType) {
-        delegate?.bootloaderDevice(self, didReceiveCommandOutput: message, type: type)
+        // Flashing runs on a background queue and file-handle callbacks
+        // fire on background threads, but the delegate is main-actor
+        // isolated. Hop to main; the main queue is serial, so messages
+        // keep their posting order.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.bootloaderDevice(self, didReceiveCommandOutput: message, type: type)
+        }
     }
 
     var description: String {
@@ -196,6 +229,19 @@ class BootloaderDevice: USBDeviceProtocol, CustomStringConvertible {
             }
         } while true
 
+        return nil
+    }
+
+    // The serial service for a device typically enumerates slightly after
+    // the USB device itself, so retry briefly. Give up rather than spin
+    // forever if it never appears.
+    func discoverSerialPort(maxAttempts: Int = 20, delay: TimeInterval = 0.1) -> String? {
+        for _ in 0..<maxAttempts {
+            if let port = findSerialPort() {
+                return port
+            }
+            usleep(useconds_t(delay * 1_000_000))
+        }
         return nil
     }
 }
