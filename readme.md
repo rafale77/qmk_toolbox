@@ -58,11 +58,6 @@ The macOS arm64 app is built with Xcode:
 ```sh
 scripts/build-macos-app.sh --clean
 ```
-The macOS x86_64 app is built with Xcode:
-
-```sh
-scripts/build-flashutils-x86_64.sh --clean
-```
 
 The flash tools bundled under `macos/QMK Toolbox/Resources` were x86_64-only,
 so flashing needed Rosetta on Apple Silicon. `scripts/build-flashutils-arm64.sh`
