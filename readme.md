@@ -1,14 +1,6 @@
 # QMK Toolbox
 
-[![Latest Release](https://img.shields.io/github/v/release/qmk/qmk_toolbox?color=3D87CE&label=Latest&sort=semver&style=for-the-badge)](https://github.com/qmk/qmk_toolbox/releases/latest)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/qmk/qmk_toolbox/build.yml?logo=github&style=for-the-badge)](https://github.com/qmk/qmk_toolbox/actions?query=workflow%3ACI+branch%3Amaster)
-[![Discord](https://img.shields.io/discord/440868230475677696.svg?logo=discord&logoColor=white&color=7289DA&style=for-the-badge)](https://discord.gg/qmk)
-
-This is a collection of flashing tools packaged into one app. It supports auto-detection and auto-flashing of firmware to keyboards.
-
-|Windows|macOS|
-|-------|-----|
-|[![Windows](https://i.imgur.com/jHaX9bV.png)](https://i.imgur.com/jHaX9bV.png)|[![macOS](https://i.imgur.com/8hZEfDD.png)](https://i.imgur.com/8hZEfDD.png)|
+This is a collection of flashing tools packaged into one app. It supports auto-detection and auto-flashing of firmware to keyboards. It is my own fork targeted at MacOS only which I created because the official 0.5.0 released on Dec 17th 2026 grew from a 3MB app to 67MB due to a cross-platform commonality strategy which leads to carrying a lot of unused statically linked libraries. My updated version compiles to 3.9MB without any reduction in functionality yet includes a few improvements: Bug fixes from updated AVRdude from 7.3 to 8.3 and new firmware download capability for bootloaders which support it.
 
 ## Flashing
 
@@ -48,8 +40,7 @@ See the [QMK Docs](https://docs.qmk.fm/#/newbs_testing_debugging?id=debugging) f
 ### System Requirements
 
 * macOS 12 (Monterey) or higher
-* Windows 10 May 2020 Update (20H1) or higher
-
+  
 ### Dependencies
 
 When using the QMK Toolbox on Windows, it will prompt at first run to install the necessary drivers.
@@ -58,24 +49,19 @@ If you run into any issues with "Device not found" when flashing, then you may n
 
 ### Download
 
-The [current version](https://github.com/qmk/qmk_toolbox/releases) of QMK Toolbox is **0.3.4**.
-
-* **Windows:** [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/qmk_toolbox.exe), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/qmk_toolbox_install.exe)
-* **macOS (Apple Silicon)**: [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.app.zip), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.pkg)
-* **macOS (Intel)**: [standalone](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.x64.app.zip), [installer](https://github.com/qmk/qmk_toolbox/releases/latest/download/QMK.Toolbox.x64.pkg)
-
-For Homebrew users, it is also available as a Cask:
-
-```sh
-brew install qmk-toolbox
-```
+The [current version](https://github.com/qmk/qmk_toolbox/releases) of QMK Toolbox is **0.5.0**. This version has been renumbered 0.3.9 as the latest official 0.3.4 is likely going stale and replaced by the 0.5.x rewrite.
 
 ## Building (Apple Silicon)
 
-The macOS app is built with Xcode:
+The macOS arm64 app is built with Xcode:
 
 ```sh
-xcodebuild -project "macos/QMK Toolbox.xcodeproj" -target "QMK Toolbox" -configuration Release build
+scripts/build-macos-app.sh --clean
+```
+The macOS x86_64 app is built with Xcode:
+
+```sh
+scripts/build-flashutils-x86_64.sh --clean
 ```
 
 The flash tools bundled under `macos/QMK Toolbox/Resources` were x86_64-only,
@@ -87,7 +73,7 @@ brew install cmake autoconf automake libtool pkgconf bison
 scripts/build-flashutils-arm64.sh   # build, stage into Resources, ad-hoc sign
 ```
 
-It builds avrdude 7.3, dfu-programmer 1.1.0, dfu-util 0.11, bootloadHID,
+It builds avrdude 8.3, dfu-programmer 1.1.0, dfu-util 0.11, bootloadHID,
 wb32-dfu-updater_cli and picotool 2.3.1 as arm64 binaries, dynamically linked
 against bundled arm64 dylibs (libusb-1.0, libusb-0.1, libftdi1, libhidapi)
 that the Xcode project embeds into `Contents/Frameworks`. mdloader,
