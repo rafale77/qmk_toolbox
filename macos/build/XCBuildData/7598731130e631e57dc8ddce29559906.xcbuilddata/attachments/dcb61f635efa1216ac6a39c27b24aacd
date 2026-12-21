@@ -1,0 +1,171 @@
+{
+  "" : {
+    "const-values" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary.swiftconstvalues",
+    "dependencies" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary.d",
+    "diagnostics" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary.dia",
+    "emit-module-dependencies" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary-emit-module.dia",
+    "pch" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/QMK Toolbox-primary.swiftdeps"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/AppDelegate.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AppDelegate.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AppDelegate.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AppDelegate.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/ConsoleLineBuffer.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/ConsoleLineBuffer.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/ConsoleLineBuffer.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/ConsoleLineBuffer.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/HIDConsoleDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/HIDConsoleViewController.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleViewController.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleViewController.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDConsoleViewController.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/HIDDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/HIDListener.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDListener.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDListener.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HIDListener.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/HID/RawDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/RawDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/RawDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/RawDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/KeyTester/KeyTesterViewController.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyTesterViewController.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyTesterViewController.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyTesterViewController.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/KeyTester/KeyView.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyView.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyView.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/KeyView.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/LogTextView.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LogTextView.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LogTextView.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LogTextView.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/MainViewController.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainViewController.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainViewController.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainViewController.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/MainWindow.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainWindow.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainWindow.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MainWindow.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/MessageType.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MessageType.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MessageType.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MessageType.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/MicrocontrollerSelector.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MicrocontrollerSelector.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MicrocontrollerSelector.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/MicrocontrollerSelector.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/AtmelDFUDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelDFUDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelDFUDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelDFUDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/AtmelSAMBADevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelSAMBADevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelSAMBADevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AtmelSAMBADevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/AvrdudeDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AvrdudeDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AvrdudeDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/AvrdudeDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/BootloadHIDDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloadHIDDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloadHIDDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloadHIDDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/BootloaderDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/BootloaderType.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderType.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderType.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderType.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/DFUUtilDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/DFUUtilDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/DFUUtilDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/DFUUtilDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/HalfKayDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HalfKayDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HalfKayDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/HalfKayDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/LUFAHIDDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAHIDDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAHIDDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAHIDDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/LUFAMSDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAMSDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAMSDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/LUFAMSDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/PicotoolDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/PicotoolDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/PicotoolDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/PicotoolDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/STM32DuinoDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/STM32DuinoDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/STM32DuinoDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/STM32DuinoDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/Bootloader/WB32DFUDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WB32DFUDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WB32DFUDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WB32DFUDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/BootloaderTypeResolver.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderTypeResolver.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderTypeResolver.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/BootloaderTypeResolver.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/USBDevice.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBDevice.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBDevice.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBDevice.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/USB/USBListener.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBListener.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBListener.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/USBListener.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/QMK Toolbox/WindowState.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WindowState.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WindowState.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/WindowState.o"
+  },
+  "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "index-unit-output-path" : "/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/QMK Toolbox.build/Release/QMK Toolbox.build/Objects-normal/arm64/GeneratedAssetSymbols.o"
+  }
+}

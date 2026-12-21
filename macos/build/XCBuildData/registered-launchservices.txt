@@ -1,0 +1,1 @@
+/Users/anhmantran/Projects/git/QMK_toolbox_native/macos/build/Release/QMK Toolbox.app
